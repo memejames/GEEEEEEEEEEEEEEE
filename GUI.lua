@@ -144,7 +144,26 @@ local function saveKey(folderName, serviceId, key)
     pcall(writefile, getSavedKeyPath(folderName, serviceId), key)
 end
 
-local KeySystem = {}
+local KeySystem = {
+    _showConfig = {},
+    _discordConfig = {},
+    _getKeyConfig = {},
+    _inputConfig = {},
+    _validateConfig = {},
+    _modeConfig = {},
+
+    _isBuilt = false,
+    _isDiscordBound = false,
+    _isGetKeyBound = false,
+    _isInputBound = false,
+    _isValidateBound = false,
+    _isModeBound = false,
+
+    _serviceId = "",
+    _folderName = "",
+    _hwid = "",
+    _isPremium = false,
+}
 KeySystem.__index = KeySystem
 
 function KeySystem.new()
@@ -333,7 +352,7 @@ function KeySystem:SuccessGui()
 end
 
 function KeySystem:_build()
-    local config = self._showConfig
+    local config = self._showConfig or {}
     local serviceId = config.ServiceID or "default"
     local version = config.Version or "1.0.0"
     local folderName = config.FolderName or ""
@@ -642,7 +661,8 @@ function KeySystem:_bindDiscordButton()
         return
     end
 
-    local title = self._discordConfig.Title
+    local config = self._discordConfig or {}
+    local title = config.Title
     if title and title ~= "" then
         button.Text = title
     end
@@ -653,7 +673,7 @@ function KeySystem:_bindDiscordButton()
     self._isDiscordBound = true
 
     button.MouseButton1Click:Connect(function()
-        local callback = self._discordConfig.Callback
+        local callback = (self._discordConfig or {}).Callback
         if callback then
             task.spawn(callback)
         end
@@ -666,7 +686,8 @@ function KeySystem:_bindGetKeyButton()
         return
     end
 
-    local title = self._getKeyConfig.Title
+    local config = self._getKeyConfig or {}
+    local title = config.Title
     if title and title ~= "" then
         button.Text = title
     end
@@ -677,7 +698,7 @@ function KeySystem:_bindGetKeyButton()
     self._isGetKeyBound = true
 
     button.MouseButton1Click:Connect(function()
-        local callback = self._getKeyConfig.Callback
+        local callback = (self._getKeyConfig or {}).Callback
         if callback then
             task.spawn(callback)
         end
@@ -690,7 +711,8 @@ function KeySystem:_bindKeyTextBox()
         return
     end
 
-    local title = self._inputConfig.Title
+    local config = self._inputConfig or {}
+    local title = config.Title
     if title and title ~= "" then
         textBox.PlaceholderText = title
     end
@@ -701,7 +723,7 @@ function KeySystem:_bindKeyTextBox()
     self._isInputBound = true
 
     textBox:GetPropertyChangedSignal("Text"):Connect(function()
-        local callback = self._inputConfig.Callback
+        local callback = (self._inputConfig or {}).Callback
         if callback then
             task.spawn(callback, textBox.Text)
         end
@@ -714,7 +736,8 @@ function KeySystem:_bindValidateButton()
         return
     end
 
-    local title = self._validateConfig.Title
+    local validateConfig = self._validateConfig or {}
+    local title = validateConfig.Title
     if title and title ~= "" then
         button.Text = title
     end
@@ -725,7 +748,7 @@ function KeySystem:_bindValidateButton()
     self._isValidateBound = true
 
     local function runValidation()
-        local config = self._validateConfig
+        local config = self._validateConfig or {}
         local idleText = (config.Title and config.Title ~= "") and config.Title or "Validate"
 
         button.Text = "..."
@@ -756,7 +779,7 @@ function KeySystem:_bindModeButton()
         return
     end
 
-    local config = self._modeConfig
+    local config = self._modeConfig or {}
     if config.Default == "Premium" then
         self._isPremium = true
     elseif config.Default == "Free" then
@@ -779,8 +802,11 @@ function KeySystem:_bindModeButton()
     button.MouseButton1Click:Connect(function()
         self._isPremium = not self._isPremium
         updateModeText()
-        if self._modeConfig.Callback then
-            self._modeConfig.Callback(self._isPremium and "Premium" or "Free")
+        local callback = (self._modeConfig or {}).Callback
+        if callback then
+            task.spawn(callback, self._isPremium and "Premium" or "Free")
         end
     end)
 end
+
+return KeySystem.new()
