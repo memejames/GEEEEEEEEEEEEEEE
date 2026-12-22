@@ -7,7 +7,7 @@ local LocalPlayer = Players.LocalPlayer
 
 local guiname = "PurgeKeySystem"
 local windowwidth = 380
-local windowheight = 390
+local windowheight = 440
 local successwidth = 350
 local successheight = 180
 
@@ -154,16 +154,19 @@ function KeySystem.new()
         _getKeyConfig = {},
         _inputConfig = {},
         _validateConfig = {},
+        _modeConfig = {},
 
         _isBuilt = false,
         _isDiscordBound = false,
         _isGetKeyBound = false,
         _isInputBound = false,
         _isValidateBound = false,
+        _isModeBound = false,
 
         _serviceId = "",
         _folderName = "",
         _hwid = "",
+        _isPremium = false,
 
         _screenGui = nil,
         _mainFrame = nil,
@@ -172,6 +175,7 @@ function KeySystem.new()
         _getKeyButton = nil,
         _validateButton = nil,
         _discordButton = nil,
+        _modeButton = nil,
     }, KeySystem)
 end
 
@@ -209,6 +213,14 @@ function KeySystem:Validate(config)
     self._validateConfig = config or {}
     if self._isBuilt then
         self:_bindValidateButton()
+    end
+    return self
+end
+
+function KeySystem:Mode(config)
+    self._modeConfig = config or {}
+    if self._isBuilt then
+        self:_bindModeButton()
     end
     return self
 end
@@ -388,6 +400,7 @@ function KeySystem:_build()
     self:_bindGetKeyButton()
     self:_bindKeyTextBox()
     self:_bindValidateButton()
+    self:_bindModeButton()
 end
 
 function KeySystem:_buildHeader(mainFrame)
@@ -488,6 +501,7 @@ function KeySystem:_buildButtons(mainFrame)
 
     local topRow = createRow(155)
     local bottomRow = createRow(205)
+    local modeRow = createRow(255)
 
     self._getKeyButton = createButton(topRow, "Get Key", Theme.GetKey, Theme.TextButtonMuted, Theme.GetKeyHover)
     self._validateButton = createButton(topRow, "Validate", Theme.Validate, Theme.TextPrimary, Theme.ValidateHover, 0.52)
@@ -497,12 +511,15 @@ function KeySystem:_buildButtons(mainFrame)
     closeButton.MouseButton1Click:Connect(function()
         self:Delete()
     end)
+
+    self._modeButton = createButton(modeRow, "Mode: Free", Theme.GetKey, Theme.TextButtonMuted, Theme.GetKeyHover)
+    self._modeButton.Size = UDim2.new(1, 0, 1, 0)
 end
 
 function KeySystem:_buildStatusLabel(mainFrame)
     self._statusLabel = createInstance("TextLabel", {
         Size = UDim2.new(1, -40, 0, 25),
-        Position = UDim2.new(0, 20, 0, 255),
+        Position = UDim2.new(0, 20, 0, 305),
         BackgroundTransparency = 1,
         Text = "",
         TextColor3 = Theme.TextStatus,
@@ -516,7 +533,7 @@ function KeySystem:_buildGameIcon(mainFrame)
     local container = createInstance("Frame", {
         Name = "GameCard",
         Size = UDim2.new(1, -40, 0, 50),
-        Position = UDim2.new(0, 20, 0, 286),
+        Position = UDim2.new(0, 20, 0, 336),
         BackgroundColor3 = Theme.InputBackground,
         BorderSizePixel = 0,
     }, mainFrame)
@@ -733,4 +750,37 @@ function KeySystem:_bindValidateButton()
     end)
 end
 
-return KeySystem.new()
+function KeySystem:_bindModeButton()
+    local button = self._modeButton
+    if not button then
+        return
+    end
+
+    local config = self._modeConfig
+    if config.Default == "Premium" then
+        self._isPremium = true
+    elseif config.Default == "Free" then
+        self._isPremium = false
+    end
+
+    local function updateModeText()
+        local mode = self._isPremium and "Premium" or "Free"
+        button.Text = "Mode: " .. mode
+        getgenv().KeyMode = mode
+    end
+
+    updateModeText()
+
+    if self._isModeBound then
+        return
+    end
+    self._isModeBound = true
+
+    button.MouseButton1Click:Connect(function()
+        self._isPremium = not self._isPremium
+        updateModeText()
+        if self._modeConfig.Callback then
+            self._modeConfig.Callback(self._isPremium and "Premium" or "Free")
+        end
+    end)
+end
